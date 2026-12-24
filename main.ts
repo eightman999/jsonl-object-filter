@@ -3,6 +3,7 @@
 // is an opening brace, then JSON.parse inside a try block and
 // keep the original line only when the result is a non-null,
 // non-array object.
+// The brace pre-check rejects arrays, scalars and blank lines without a failed parse.
 import fs from "node:fs";
 const I = process.env.MAKEFUN_INPUT_DIR || "/input";
 const O = process.env.MAKEFUN_OUTPUT_DIR || "/output";
