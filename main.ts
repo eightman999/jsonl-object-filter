@@ -1,40 +1,40 @@
 // jsonl-object-filter
 //
-// For every `.in` file found in the input directory, keep only the lines
-// that parse as a single JSON value whose top level is an object, and
-// write them verbatim (each followed by a newline) to the matching `.out`
-// file in the output directory. Arrays, scalars, malformed lines and
-// blank lines are dropped. A cheap first-character check skips lines
-// that cannot possibly be objects before attempting a full JSON.parse.
+// Scans the input directory for `*.in` files and produces a matching
+// `*.out` file for each one in the output directory. A line survives
+// verbatim (newline-terminated) only if it parses as exactly one JSON
+// value whose top level is an object; arrays, scalars, blank lines and
+// unparseable lines are dropped. Lines are tested cheaply by their
+// first non-whitespace character before any JSON.parse is attempted.
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const inputDir = process.env.MAKEFUN_INPUT_DIR || "/input";
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+const IN_DIR = process.env.MAKEFUN_INPUT_DIR || "/input";
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
-const OPEN_BRACE = 123; // "{"
-
-mkdirSync(outputDir, { recursive: true });
-
-for (const name of readdirSync(inputDir)) {
-  if (!name.endsWith(".in")) continue;
-
-  const text = readFileSync(join(inputDir, name), "utf8");
-  const kept: string[] = [];
-
-  for (const line of text.split("\n")) {
-    if (line.trimStart().charCodeAt(0) !== OPEN_BRACE) continue;
-    try {
-      const value: unknown = JSON.parse(line);
-      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-        kept.push(line);
-      }
-    } catch {
-      // Not a single JSON value; drop the line.
-    }
+function isTopLevelObject(line: string): boolean {
+  // Fast reject: a JSON object literal must start with '{'.
+  if (line.trimStart()[0] !== "{") return false;
+  try {
+    const parsed: unknown = JSON.parse(line);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+  } catch {
+    return false;
   }
+}
 
-  const outPath = join(outputDir, name.slice(0, -3) + ".out");
-  writeFileSync(outPath, kept.length ? kept.join("\n") + "\n" : "");
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+for (const entry of fs.readdirSync(IN_DIR)) {
+  if (!entry.endsWith(".in")) continue;
+
+  const source = fs.readFileSync(path.join(IN_DIR, entry), "utf8");
+  const survivors = source.split("\n").filter(isTopLevelObject);
+
+  const outName = entry.substring(0, entry.length - ".in".length) + ".out";
+  fs.writeFileSync(
+    path.join(OUT_DIR, outName),
+    survivors.length === 0 ? "" : survivors.join("\n") + "\n",
+  );
 }
