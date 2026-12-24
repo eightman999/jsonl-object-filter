@@ -1,0 +1,17 @@
+import fs from "node:fs";
+const I = process.env.MAKEFUN_INPUT_DIR || "/input";
+const O = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+fs.mkdirSync(O, { recursive: true });
+for (const f of fs.readdirSync(I)) {
+  if (!f.endsWith(".in")) continue;
+  const s = fs.readFileSync(I + "/" + f, "utf8");
+  const out = [];
+  for (const line of s.split("\n")) {
+    if (line.trimStart().charCodeAt(0) !== 123) continue;
+    try {
+      const v = JSON.parse(line);
+      if (v !== null && typeof v === "object" && !Array.isArray(v)) out.push(line);
+    } catch {}
+  }
+  fs.writeFileSync(O + "/" + f.slice(0, -3) + ".out", out.length ? out.join("\n") + "\n" : "");
+}
