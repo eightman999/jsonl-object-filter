@@ -1,3 +1,8 @@
+// Keep only the lines of each .in file that are JSON objects.
+// For each line, first check that the first non-space character
+// is an opening brace, then JSON.parse inside a try block and
+// keep the original line only when the result is a non-null,
+// non-array object.
 import fs from "node:fs";
 const I = process.env.MAKEFUN_INPUT_DIR || "/input";
 const O = process.env.MAKEFUN_OUTPUT_DIR || "/output";
